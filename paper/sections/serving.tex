@@ -1,0 +1,75 @@
+\section{Serving, regulation, deployment and governance}\label{sec:serving}
+
+\paragraph{Grounded question answering.} Serving follows a seven-step KG-RAG pattern (Figure~\ref{fig:rag}):
+\begin{enumerate}
+  \item guard the question: intent, scope and a personal-data check;
+  \item link it to terminology concepts;
+  \item retrieve a subgraph through \emph{whitelisted, parameterised query templates} and a vector index over labels;
+  \item assemble the context as facts with edge identifiers and sources;
+  \item generate the answer with a self-hosted LLM that must cite edge identifiers;
+  \item \emph{verify} that every claim maps to an existing edge, and otherwise refuse;
+  \item audit every step.
+\end{enumerate}
+Analytics on the released graph use subsumption-aware cohort counting over the transitive closure, path
+explanations, embeddings and GNNs. Patient-level results leave only as aggregates above a minimum cell size.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{12-kg-rag-serving.drawio.png}
+  \caption{Grounded question answering (KG-RAG) with citations and guardrails.}
+  \label{fig:rag}
+\end{figure}
+
+\paragraph{European regulation and federation.} The European Health Data Space (Regulation (EU) 2025/327) entered
+into force on 26 March 2025\checked~\cite{ehds}. Its secondary-use rules start to apply to most data categories
+from March 2029, and to the remaining categories, such as genomic data, from March 2031. Access runs through Health
+Data Access Bodies and secure processing environments. Several other rules apply:
+\begin{itemize}
+  \item Under GDPR Art.~9, health data are a special category, and pseudonymised data are still personal
+    data~\cite{gdpr}.
+  \item Under MDR Annex VIII Rule~11, software that provides information for diagnostic or therapeutic decisions is
+    at least Class~IIa~\cite{mdr}. A KG that drives clinical decision support is therefore likely to be a medical
+    device.
+  \item Under the AI Act, such a KG is then high-risk~\cite{aiact}.
+\end{itemize}
+These rules favour federated, aggregate-only patterns (Figure~\ref{fig:fed}), as used by OHDSI/EHDEN~\cite{ehden2025}
+and DataSHIELD~\cite{datashield}. Patient data stay at the source and only aggregates move. They also require a
+documented boundary between analytics and clinical decision support.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\linewidth]{13-federation-ehds.drawio.png}
+  \caption{Federated secondary use (EHDS-ready).}
+  \label{fig:fed}
+\end{figure}
+
+\paragraph{Deployment and governance.} The deployment view (appendix Figure~\ref{fig:k8s}) separates six Kubernetes
+zones: ingest and discovery, terminology, storage, serving, AI and governance. The practices are:
+\begin{itemize}
+  \item GPU node pools only for the AI zone;
+  \item network policies so that only the export and serving zones talk outward;
+  \item secrets from an external vault;
+  \item immutable release artefacts;
+  \item GitOps for schema and mapping specifications.
+\end{itemize}
+Every schema element, mapping and extracted fact follows one lifecycle (appendix Figure~\ref{fig:gov}):
+\emph{proposed} $\to$ \emph{auto-validated} $\to$ \emph{under review} $\to$ \emph{released} $\to$
+\emph{deprecated/superseded}. A correction never edits a released version. The roles are:
+\begin{itemize}
+  \item a terminology steward;
+  \item a data steward for each source;
+  \item a clinical reviewer;
+  \item a release manager;
+  \item the data protection officer, who approves the profiling scope of Section~\ref{sec:privacy}.
+\end{itemize}
+Each release reports:
+\begin{itemize}
+  \item the terminology resolution rate for each source;
+  \item the share of edges with full provenance;
+  \item shape violations;
+  \item mapping coverage and reviewed precision;
+  \item extraction precision on review samples;
+  \item timeliness.
+\end{itemize}
+A staged roadmap (appendix Figure~\ref{fig:roadmap}) starts with the terminology spine. Its exit criterion is that at
+least 95\% of coded values resolve. Later phases depend on the spine, never the other way round.

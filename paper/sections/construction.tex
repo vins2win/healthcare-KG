@@ -1,0 +1,149 @@
+\section{Construction pipeline and automated schema discovery}\label{sec:construction}
+
+\subsection{Construction pipeline}
+Figure~\ref{fig:pipeline} shows the eight-step construction pipeline:
+\begin{enumerate}
+  \item \emph{Ingest} from databases, FHIR, HL7~v2 and public KGs, plus NLP and LLM extraction over text.
+  \item \emph{Discover} schemas and semantic types.
+  \item \emph{Normalise} local codes to standard systems, units to UCUM and identifiers to CURIEs.
+  \item \emph{Align} with entity resolution and SSSOM code mappings.
+  \item \emph{Assert} typed edges with provenance, licence and time.
+  \item \emph{Validate} with SHACL/ShEx, quality dimensions and expert samples.
+  \item \emph{Publish} a versioned release with a manifest.
+  \item \emph{Serve}.
+\end{enumerate}
+Three lessons recur:
+\begin{itemize}
+  \item NLP and LLM output is the noisiest input and belongs in a candidate tier.
+  \item Every terminology must be versioned, because codes retire and their meanings drift.
+  \item Reproducible rebuilds beat silent incremental drift.
+\end{itemize}
+Patient identity uses a master patient index or a trusted third party for pseudonymisation. Identity merges must be
+reversible and audited.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{06-construction-pipeline.drawio.png}
+  \caption{Construction pipeline.}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsection{The twelve-step discovery pipeline}
+Source-to-standard mapping dominates the effort of clinical data integration, as the OHDSI conversions and EHDEN's
+funding of mapping work show~\cite{ehden2025}. This is a qualitative observation; we did not verify it as a figure.
+Discovery turns the reading of data dictionaries into the review of ranked proposals. Figure~\ref{fig:discovery}
+and Table~\ref{tab:discovery} show the pipeline. It has three phases:
+\begin{itemize}
+  \item \emph{Discover} (steps 1--4): harvest, profile, detect semantic type, infer structure.
+  \item \emph{Match} (steps 5--8): schema matching, LLM proposal, value mapping, ensemble.
+  \item \emph{Approve} (steps 9--12): review, mapping specification, generation, load and monitor.
+\end{itemize}
+Generic open tools now cover most generic steps. Steps~3, 7 and~10 are specific to healthcare and are the core
+of a healthcare discovery pipeline.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{07-automated-schema-discovery.drawio.png}
+  \caption{Automated schema discovery and mapping into the graph.}
+  \label{fig:discovery}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{The twelve-step discovery pipeline. Steps in bold are specific to healthcare and not covered by generic
+discovery tools (Section~\ref{sec:tooling}).}
+\label{tab:discovery}
+\begin{tabularx}{\linewidth}{@{}llLl@{}}
+\toprule
+Phase & Step & Technique & Output \\
+\midrule
+Discover & 1 Harvest & \texttt{information\_schema}/JDBC; FHIR CapabilityStatement; HL7 v2 structure; headers & Schema inventory \\
+ & 2 Profile & Counts, null rate, patterns, top values \emph{for code/term columns only} & Column profiles \\
+ & \textbf{3 Semantic type} & Pattern + check digit; \textbf{code-system/version fingerprinting}; ML column types & System per column + confidence \\
+ & 4 Structure & Keys, inclusion dependencies, grain, time columns & Entity skeleton \\
+Match & 5 Schema match & Name/structure matchers, embeddings, instance overlap & Ranked candidates \\
+ & 6 LLM proposal & LLM ranks targets given profile and \emph{retrieved} target schema & Proposals + rationale \\
+ & \textbf{7 Value mapping} & Local codes $\to$ standard concepts; ontology matching & SSSOM candidates \\
+ & 8 Ensemble & Combine matchers; calibrated confidence & Scored proposals \\
+Approve & 9 Review & Four-eyes; rejections become training data & Approved mappings \\
+ & \textbf{10 Specification} & SSSOM (codes), LinkML (schema), RML/YARRRML (rows) & Versioned specs \\
+ & 11 Generate & Loaders, SHACL, DDL, virtual KG or ETL & Runnable pipeline \\
+ & 12 Monitor & Shape checks, metrics, \textbf{drift detection} $\to$ re-scan & Monitored mapping \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Code-system and version fingerprinting}\label{sec:fp}
+In healthcare, the most reliable signal is not the column name but \emph{whether the values are valid codes}.
+Let a column have the distinct normalised values $D$, and let $S \subseteq D$ be a bounded sample with $|S| \le k$.
+For each code system $c$ and release $v$ with active code set $A_{c,v}$, the terminology service returns the
+\emph{fingerprint}
+\begin{equation}
+  \rho_{c,v}(S) = \frac{|S \cap A_{c,v}|}{|S|}.
+\end{equation}
+The column is assigned to $\arg\max_{c,v}\rho_{c,v}$ if the maximum is at least $\tau_r$. Codes retire and are
+added between releases, so the profile of $\rho$ across $v$ dates the coding period of the source. Ties are broken
+in two steps:
+\begin{enumerate}
+  \item between systems, by the name prior if there is one, and otherwise by the smallest vocabulary, which is the
+    most specific explanation of the data; for example, ICD-10-WHO before the national modification that contains
+    it;
+  \item between versions of that system, by the latest tied version.
+\end{enumerate}
+Further signals are hierarchy spread (for example, diagnosis chapters versus procedure chapters) and
+co-occurrence with date and patient-key columns.
+
+\subsection{Privacy constraint}\label{sec:privacy}
+Discovery must not become a back door to patient data. The pipeline therefore applies four rules:
+\begin{enumerate}
+  \item[(P1)] Profile values only of columns classified as code or term. For identifying, free-text and measurement
+    columns, use metadata only.
+  \item[(P2)] Send \emph{distinct codes}, never rows, to the terminology service.
+  \item[(P3)] Keep any LLM used for proposals inside the data boundary, and give it metadata and code-system names,
+    not values.
+  \item[(P4)] Store profiles as aggregates only.
+\end{enumerate}
+Applied to step~3, these rules give \emph{gated fingerprinting} (\fpg). A local profiler first computes, on a sample
+of distinct values, the share that matches each system's pattern and check digit. Only columns with a share of at
+least $\tau_p$ for some system pass the gate. Of a passed column, only the code-shaped values in $S$ are sent, and
+only to the candidate systems. Ungated fingerprinting (\fpa) sends $S$ for every column, as a generic profiler that
+samples values does. Section~\ref{sec:e1} compares the two.
+
+\subsection{Schema drift}
+Sources change. A column is added, a code list moves to a new release, or an interface is re-configured.
+Discovery therefore runs continuously:
+\begin{enumerate}
+  \item Each load is fingerprinted: a schema hash plus the code-system/version profile of each code column.
+  \item On change, steps 1--8 are re-run for the changed part only.
+  \item New proposals go to review, and the last approved mapping stays active until a new one is approved.
+  \item Drops in the resolution rate raise alarms.
+\end{enumerate}
+A drop in the resolution rate does not catch the most frequent benign but consequential change: a silent upgrade
+of the terminology release. Most codes survive the upgrade, so the resolution rate under the approved version falls
+only slightly. The proposed monitor therefore also alarms when a \emph{later} release explains the batch strictly
+better than the approved one in two consecutive loads. Section~\ref{sec:e2} tests this rule.
+
+\subsection{Anchored LLM extraction}\label{sec:extraction}
+Free text (guidelines, literature, de-identified notes) holds knowledge that no code system contains. In medicine,
+LLM extraction must be \emph{anchored} (Figure~\ref{fig:extract}):
+\begin{enumerate}
+  \item Mentions are linked to concept identifiers from the spine, for example with MedCAT~\cite{kraljevic2021medcat}
+    or an LLM with constrained output. Mentions that do not link are queued as terminology candidates, never
+    created as new nodes.
+  \item Relations are constrained to schema predicates and their domain and range, for example with SPIRES-style
+    LinkML templates~\cite{caufield2024spires}.
+  \item Every triple carries provenance: document, span, model and prompt version, and confidence.
+  \item Triples land in a \emph{candidate tier} and are promoted after review, or by agreed automatic thresholds for
+    low-risk relation types.
+  \item Rejections become prompt examples and evaluation data.
+\end{enumerate}
+The research evidence~\cite{soman2024kgrag,wu2024medgraphrag} points the same way. LLM-era graphs work in medicine
+when the output is tied to curated vocabularies, and fail when the LLM invents the ontology. Section~\ref{sec:e3}
+quantifies this in a controlled channel.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{10-llm-extraction-anchored.drawio.png}
+  \caption{LLM extraction anchored to terminology, with a candidate tier and review.}
+  \label{fig:extract}
+\end{figure}

@@ -1,0 +1,205 @@
+\section{Evaluation}\label{sec:eval}
+
+\Bench tests three falsifiable claims of the architecture. It is a pure-Python, seeded benchmark: it contains no
+licensed terminology content, no real data and no LLM calls. Its purpose is to make the \emph{mechanisms} of the
+design measurable. It does not estimate accuracy on any particular hospital; Section~\ref{sec:limits} discusses this.
+
+\subsection{Synthetic terminologies and sources}
+\paragraph{Code systems.} Seven code systems follow the published formats of ICD-10-GM, ICD-10-WHO, OPS, LOINC,
+SNOMED~CT, ATC and PZN, including their check digits:
+\begin{itemize}
+  \item LOINC uses a mod-10 (Luhn) check digit;
+  \item SNOMED~CT uses the Verhoeff check digit and the partition identifier;
+  \item PZN-8 uses a mod-11 check digit.
+\end{itemize}
+Each system has six releases. Between consecutive releases, 3\% of codes are retired and 5\% are added. ICD-10-GM
+contains most of ICD-10-WHO plus five-character national extensions, which makes the two systems hard to tell
+apart.
+
+\paragraph{Sources.} Each seed generates \HKnsources{} source databases with, on average, \HKncols{} columns per seed,
+of which \HKncodecols{} are standard code columns. A source codes in one period (release), and some columns lag
+behind it. Code values follow a Zipf distribution, and 20\% of code columns are restricted to a small value set
+(3--15 codes). Values carry noise at a row rate of 5\%:
+\begin{itemize}
+  \item recoverable formatting (case, whitespace, a missing ICD dot);
+  \item typos;
+  \item legacy codes retired before the coding period;
+  \item local codes.
+\end{itemize}
+Every source also has 1--3 local-catalogue columns. In 35\% of them, the in-house codes imitate the ICD, OPS or ATC
+format but resolve in no release. These \emph{house codes} are a realistic confounder for pattern rules. Finally,
+each source has six \emph{sensitive} columns: patient and encounter identifiers (patient identifiers are 8-digit
+numbers, the same shape as a PZN), dates, measurements, free text and person names. Column names are \emph{clean}
+(\texttt{icd10\_code}), \emph{cryptic} (\texttt{COL\_17}) or \emph{mixed}, with 50\% cryptic names in the mixed
+setting.
+
+\subsection{E1: Privacy-bounded code-system and version discovery}\label{sec:e1}
+\paragraph{Task and methods.} Each column is labelled with one of the seven systems, \textsc{Local} or
+\textsc{None}. For standard code columns, the method must also give the release. We compare four methods:
+\begin{itemize}
+  \item \textsc{Name}: column-name rules, assuming the latest release;
+  \item \textsc{Pattern}: local pattern and check-digit rules, assuming the latest release;
+  \item \fpa: fingerprinting of $k$ distinct values of \emph{every} column, as in a generic value-sampling profiler;
+  \item \fpg: the proposed method of Section~\ref{sec:privacy}, with $\tau_p{=}0.6$, $\tau_r{=}0.5$ and $k{=}\HKkmain$.
+\end{itemize}
+The \emph{privacy metric} counts the values of sensitive columns sent to the external terminology service.
+
+\begin{table}[t]
+\centering\small
+\caption{E1, main condition (mixed naming, 5\% noise, $k{=}\HKkmain$). Mean $\pm$ 95\% CI half-width over
+\HKseeds{} seeds. House-code accuracy is the share of format-valid in-house catalogues labelled \textsc{Local}.}
+\label{tab:e1}
+\resizebox{\linewidth}{!}{\input{generated/tab_e1_main.tex}}
+\end{table}
+
+\paragraph{Results.} Table~\ref{tab:e1} shows the main condition.
+\begin{itemize}
+  \item \fpg reached the highest macro-$F_1$ (\HKFFpGated). It labelled all format-valid house catalogues
+    correctly (\HKShapedFpGated\%), where \textsc{Pattern} labelled none and \fpa labelled \HKShapedFpAll\%.
+  \item \fpg recovered the exact release for \HKVerFpGated\% of code columns (\HKVerpmFpGated\% within one
+    release), against \HKVerPattern\% for \textsc{Pattern} and \HKVerName\% for \textsc{Name}.
+  \item Pattern rules detect the system of a standard column about as well as fingerprinting (\HKSysPattern\%
+    vs.\ \HKSysFpGated\%). The advantage of fingerprinting therefore lies in house codes and versions, not in
+    standard systems.
+  \item The privacy result is categorical. \fpa sent \HKLeakFpAll{} values of sensitive columns per source,
+    including patient identifiers, names and free text. \fpg sent none, while it sent on average \HKSentFpGated{}
+    distinct codes per code column.
+\end{itemize}
+
+In a diagnostic run (seeds~0--2), all residual system errors of \fpg were restricted value-set columns. In such a
+column, 5\% noisy rows make up a large share of the \emph{distinct} values, so the column fails the pattern gate or
+the resolution threshold. Profiling at the level of distinct values amplifies noise for low-cardinality columns.
+This failure mode suggests weighting the resolution rate by frequency once a column has passed the gate.
+
+\begin{table}[t]
+\centering\small
+\caption{E1 sensitivity. Left: macro-$F_1$ by column naming. Right: \fpg version recovery and disclosure by sample
+budget $k$. The last column shows what \fpa discloses at the same $k$.}
+\label{tab:e1sens}
+\begin{minipage}[t]{0.40\linewidth}\centering
+\resizebox{\linewidth}{!}{\input{generated/tab_e1_naming.tex}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.57\linewidth}\centering
+\resizebox{\linewidth}{!}{\input{generated/tab_e1_budget.tex}}
+\end{minipage}
+\end{table}
+
+Table~\ref{tab:e1sens} shows two sensitivities:
+\begin{itemize}
+  \item \textbf{Naming.} With cryptic names, \textsc{Name} collapsed to a macro-$F_1$ of \HKFNameCryptic. The
+    value-based methods were unaffected (\fpg: \HKFFpGatedCryptic).
+  \item \textbf{Sample budget.} The budget $k$ trades version precision against the number of codes sent. Exact
+    version recovery rose from \HKVerKFive\% at $k{=}5$ to \HKVerKHundred\% at $k{=}100$ and \HKVerKTwoHundred\%
+    at $k{=}200$. Adjacent releases differ in only a few percent of codes, so a small sample rarely contains a
+    code that separates them.
+\end{itemize}
+Under row noise up to \HKnoisemax{} (Table~\ref{tab:e1noise}), \fpg kept a macro-$F_1$ of \HKFGatedNoiseMax{}
+against \HKFPatternNoiseMax{} for \textsc{Pattern}, but exact version recovery fell to \HKVerGatedNoiseMax\%. Legacy
+codes and typos blur the version profile before they affect the system decision.
+
+\begin{table}[t]
+\centering\small
+\caption{E1 under increasing row noise ($k{=}\HKkmain$, mixed naming).}
+\label{tab:e1noise}
+\resizebox{\linewidth}{!}{\input{generated/tab_e1_noise.tex}}
+\end{table}
+
+\subsection{E2: Drift monitoring}\label{sec:e2}
+\paragraph{Setup.} We simulated \HKstreams{} monitored code columns. Each column has 24 monthly loads of 300 values,
+and in one of five scenarios an event starts in month 8--16 and persists:
+\begin{itemize}
+  \item none;
+  \item a silent \emph{version upgrade} of the source terminology;
+  \item an \emph{interface break}, in which 30\% of values become internal surrogate numbers;
+  \item a \emph{code-system swap};
+  \item a pure \emph{schema rename}.
+\end{itemize}
+The first three months set the baseline. We compare three detectors:
+\begin{itemize}
+  \item \textsc{Schema-Hash};
+  \item \textsc{Resolution}: an alarm when the resolution rate under the approved release falls below the baseline
+    by more than three baseline or binomial standard deviations, and by at least 0.05;
+  \item \textsc{Fingerprint} (proposed): either of the above, or a later release explaining the batch strictly
+    better than the approved one in two consecutive months.
+\end{itemize}
+Each monitor samples $k{=}50$ distinct codes per month. An event counts as detected if the detector alarms within
+six months.
+
+\begin{table}[t]
+\centering\small
+\caption{E2: detection rate in \% (mean delay in months), and false alarms per 100 pre-event column-months.}
+\label{tab:e2}
+\resizebox{0.8\linewidth}{!}{\input{generated/tab_e2.tex}}
+\end{table}
+
+\paragraph{Results.} Table~\ref{tab:e2} shows the results.
+\begin{itemize}
+  \item Schema hashes caught only renames. They are blind to everything that happens inside a column.
+  \item \textsc{Resolution} caught interface breaks and code swaps immediately, but only \HKDetResUpg\% of version
+    upgrades. Most codes survive an upgrade, so the resolution rate under the old release falls by less than
+    sampling noise.
+  \item \textsc{Fingerprint} detected \HKDetFpUpg\% of upgrades after a mean of \HKDelayFpUpg{} months.
+  \item The cost of \textsc{Fingerprint} is a modest increase in false alarms, from \HKFARes{} to \HKFAFp{} per
+    100 column-months. The alarms route a re-scan to review; they do not stop the load.
+\end{itemize}
+
+\subsection{E3: Anchored LLM extraction}\label{sec:e3}
+\paragraph{Setup.} A synthetic knowledge base has 80 concepts of each of four Biolink-like types (Disease, Drug, Gene,
+Phenotype), each with a preferred name and three synonyms, and 490 true triples over four schema predicates with
+domain and range. Each true triple is mentioned 1--3 times in a corpus by a \emph{simulated} extractor. Its errors
+are injected at fixed rates:
+\begin{itemize}
+  \item 8\% hallucinated entities, plausible names that denote no concept, half of them one character away from a
+    real name;
+  \item 8\% free-text predicates;
+  \item 5\% domain/range violations;
+  \item 4\% reversed direction;
+  \item 8\% spurious but schema-valid triples.
+\end{itemize}
+These rates are parameters of the channel, not estimates for any model. The linking lexicon covers a share of the
+synonyms, \HKcovmain{} in the main condition. We compare six pipelines:
+\begin{itemize}
+  \item P0: unconstrained text-to-triples, the txt2kg pattern;
+  \item P1: fuzzy trigram linking (Jaccard ${\ge}0.5$);
+  \item P2: exact anchoring to the lexicon;
+  \item P3: P2 plus schema domain/range validation;
+  \item P4: P3 plus human review of every triple (reviewer sensitivity 0.95, false-rejection rate 0.03);
+  \item P5: P3 in which triples with at least two independent supporting documents are promoted automatically and
+    the rest are reviewed.
+\end{itemize}
+For P0, precision is computed after an \emph{oracle} merges strings that denote the same concept. This is an
+optimistic bound, because P0 itself has no identity resolution.
+
+\begin{table}[t]
+\centering\small
+\caption{E3, main condition (lexicon coverage \HKcovmain). Mean $\pm$ 95\% CI over \HKseeds{} seeds.}
+\label{tab:e3}
+\resizebox{\linewidth}{!}{\input{generated/tab_e3_main.tex}}
+\end{table}
+
+\paragraph{Results.} Table~\ref{tab:e3} shows the main condition.
+\begin{itemize}
+  \item Unconstrained extraction had the highest recall, but its precision was only \HKPrecPzero{}\%, even with oracle
+    de-duplication. It produced \HKNodesPzero{} nodes per real concept.
+  \item Fuzzy linking was \emph{worse} than doing nothing (\HKPrecPone{}\%). It anchored \HKFuzzyHalluc\% of
+    hallucinated entities to real concepts, so it turned hallucinations into plausible-looking edges.
+  \item Exact anchoring (\HKPrecPtwo{}\%) followed by schema validation (\HKPrecPthree{}\%) removed most errors before any
+    human was involved. Review then brought precision to \HKPrecPfour{}\%.
+  \item Support-based promotion kept that precision (\HKPrecPfive{}\%) and reduced the reviewed triples by \HKRevSave\%.
+\end{itemize}
+
+\begin{table}[t]
+\centering\small
+\caption{E3 sensitivity. Top: lexicon coverage; the queue is the number of unlinked mentions sent to terminology
+curation, with the share that are genuine unseen synonyms. Bottom: hallucinated-entity rate.}
+\label{tab:e3sens}
+\resizebox{0.85\linewidth}{!}{\input{generated/tab_e3_cov.tex}}\\[6pt]
+\resizebox{0.85\linewidth}{!}{\input{generated/tab_e3_halluc.tex}}
+\end{table}
+
+Anchoring moves the cost from precision to recall (Table~\ref{tab:e3sens}). At lexicon coverage \HKcovlow, P3 kept
+its precision but recall fell to \HKRecPthreeCovLow\%. The terminology-candidate queue then grew, and
+\HKQueueGenuineCovLow\% of its entries were genuine synonyms. The anchoring rule therefore also drives the
+improvement of the lexicon: the queue tells terminology stewards exactly which synonyms to add. The precision of P3
+and P5 stayed flat as the hallucination rate rose, while P0 and P1 degraded. Hallucinations are therefore an
+upstream problem that anchoring contains, rather than one that review must absorb.

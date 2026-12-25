@@ -1,0 +1,77 @@
+\section{Open standards by layer}\label{app:standards}
+
+\begin{table}[H]
+\centering\small
+\caption{Open standards by layer, with status as of December 2026 (\checkmark{} = checked against the primary
+source).}
+\label{tab:standards}
+\begin{tabularx}{\linewidth}{@{}lp{0.27\linewidth}L@{}}
+\toprule
+Layer & Standard & Role and status \\
+\midrule
+Graph model & RDF 1.1/1.2, OWL 2, SPARQL 1.1/1.2~\cite{rdf12,sparql12} & Global IRIs, formal semantics, federation. RDF 1.2 Candidate Recommendation draft and SPARQL 1.2 Working Draft\checked; triple terms for statements about statements \\
+ & Property graph, ISO/IEC 39075:2024 GQL~\cite{gql} & Edge properties, traversal; GQL published\checked \\
+Biomedical schema & Biolink Model~\cite{unni2022biolink}, KGX~\cite{kgx} & Shared classes and predicates; Biolink v4.6.0, KGX v2.8.0\checked \\
+Ontologies & OBO Foundry (GO, ChEBI, UBERON, HPO, Mondo) & Open reference ontologies with persistent IDs \\
+Clinical exchange & HL7 FHIR R4/R5, FHIR RDF + ShEx~\cite{fhir,fhirrdf} & R5 current, R4 deployed base, R6 in ballot\checked \\
+Clinical analytics & OMOP CDM v5.4 + Athena~\cite{omopcdm,athena} & Standard concepts, federated studies; v5.5.0 tagged\checked \\
+Clinical modelling & openEHR; CDISC SDTM/ODM & Archetypes and templates; trial data \\
+Rare disease & GA4GH Phenopackets~\cite{jacobsen2022phenopackets} & Case phenotypes and variants \\
+Terminology services & FHIR CodeSystem/ValueSet/ConceptMap & \texttt{\$lookup}, \texttt{\$expand}, \texttt{\$translate}, \texttt{\$subsumes} \\
+Identifiers & Bioregistry, identifiers.org, W3ID~\cite{bioregistry} & Prefixes and CURIEs; Bioregistry v0.16.0\checked \\
+Mappings & SSSOM~\cite{matentzoglu2022sssom} & Predicate, justification, confidence; spec v1.0.0\checked \\
+Provenance & W3C PROV-O~\cite{provo}, nanopublications & Who asserted what, from which source, when \\
+Validation & SHACL, ShEx~\cite{shacl} & Shape constraints; SHACL Recommendation 2017\checked \\
+Schema as code & LinkML~\cite{linkml} & One YAML schema $\to$ OWL, SHACL, JSON Schema, SQL, Pydantic; v1.12.2\checked \\
+Catalogue & DCAT 3~\cite{dcat3}, Croissant~\cite{croissant} & Dataset metadata; DCAT 3 Recommendation 2024\checked \\
+Semantic models & Apache Ossie~\cite{ossie} & YAML exchange of semantic layers (e.g.\ Auto Ontology); maturity \unver \\
+Mapping languages & R2RML, RML/YARRRML~\cite{rml}, Morph-KGC~\cite{morphkgc} & Declarative row $\to$ triple mappings \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Additional diagrams}\label{app:diagrams}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{08-schema-as-code.drawio.png}
+  \caption{Schema as code: one LinkML model, many generated artefacts.}
+  \label{fig:linkml}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{14-deployment-kubernetes.drawio.png}
+  \caption{Deployment view on Kubernetes (vendor-neutral options).}
+  \label{fig:k8s}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{15-governance-lifecycle.drawio.png}
+  \caption{Lifecycle of schema elements, mappings and extracted facts.}
+  \label{fig:gov}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{16-maturity-roadmap.drawio.png}
+  \caption{Maturity roadmap. Each phase delivers value on its own. Phase~1 (terminology spine) exits when at least
+  95\% of coded values resolve to a concept.}
+  \label{fig:roadmap}
+\end{figure}
+
+\section{Glossary}\label{app:glossary}
+\begin{description}\small
+  \item[Biolink Model] Shared schema of classes and predicates for biomedical KGs.
+  \item[Bitemporal] Storing both valid time (true in the world) and recorded time (known to the system).
+  \item[CURIE] Compact URI, e.g.\ \texttt{MONDO:0005148}.
+  \item[ECL] SNOMED~CT Expression Constraint Language.
+  \item[Fingerprint] Resolution rate of a column's distinct values in each (code system, release).
+  \item[GQL] ISO/IEC 39075 graph query language.
+  \item[KG-RAG] Retrieval-augmented generation over graph facts or subgraphs.
+  \item[KGX] Biolink KG exchange format and tools.
+  \item[LinkML] Linked-data modelling language; schema as code.
+  \item[SSSOM] Simple Standard for Sharing Ontological Mappings.
+  \item[Terminology spine] The versioned code-system layer every other node anchors to.
+\end{description}

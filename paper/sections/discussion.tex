@@ -1,0 +1,62 @@
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{What the evaluation supports.} The three experiments support the three design claims and show where their
+limits lie.
+\begin{itemize}
+  \item \textbf{E1.} Asking a terminology service whether values are codes of a specific release is worth its
+    cost. It is the only one of the four methods that separates format-valid house catalogues from standard codes
+    and dates the coding period of a source. A local pattern gate makes this possible without disclosing values
+    from identifier, name or free-text columns. Generic value-sampling profilers lack this property; NVIDIA Auto
+    Ontology's per-table pass is one example.
+  \item \textbf{E2.} The most common real-world terminology change, a silent release upgrade, is invisible to
+    schema hashes and largely invisible to resolution-rate alarms. Comparing against later releases detects it.
+  \item \textbf{E3.} Anchoring is not a matter of taste. Fuzzy linking, which looks like a softer form of anchoring,
+    performs worse than no linking, because it converts hallucinations into edges between real concepts.
+\end{itemize}
+
+\paragraph{Practical recommendations.}
+\begin{enumerate}
+  \item Build the terminology spine first. Every later phase depends on it.
+  \item Compose standards, with one LinkML model mapped to Biolink, FHIR and OMOP.
+  \item Make code-system fingerprinting with a privacy gate the default semantic-type detector.
+  \item Monitor sources against later terminology releases, not only against the approved one.
+  \item Use LLM and GPU tools as candidate generators behind stable interfaces. Never use them as the source of
+    truth.
+  \item Treat the terminology-candidate queue as a product, because it is how the lexicon improves.
+\end{enumerate}
+
+\paragraph{Limitations.}\label{sec:limits}
+\begin{itemize}
+  \item \textbf{Synthetic data.} \Bench uses synthetic code systems that follow the public formats, not the real
+    releases. Real releases differ in size, change rate (for example, ICD-10-GM changes yearly and SNOMED~CT twice a
+    year) and the overlap between systems. The absolute numbers therefore do not transfer; the comparisons between
+    designs are the intended result.
+  \item \textbf{Simulated extractor.} The extraction channel is a simulator with fixed error rates, not an LLM.
+    The E3 results show how each pipeline responds to a given error mix. They do not show which error mix a given
+    model produces, which must be measured on reviewed samples.
+  \item \textbf{Scope of E1.} E1 evaluates step~3 alone. Structural inference, matching and value mapping (steps
+    4--8) are not benchmarked here; Valentine~\cite{koutras2021valentine} and the OAEI~\cite{oaei} serve that
+    purpose.
+  \item \textbf{Not a systematic review.} The evidence synthesis is not a systematic review, and some claims remain
+    marked \unver.
+  \item \textbf{Fast-changing tools.} Tool statements reflect December 2026, and Section~\ref{sec:tooling} gives
+    examples of how quickly they change.
+  \item \textbf{Simple fingerprint.} The fingerprint uses exact resolution. Real terminology servers add
+    hierarchy and status information, which could sharpen both version estimates and drift alarms.
+\end{itemize}
+
+\section{Conclusion}\label{sec:conclusion}
+Healthcare knowledge graphs work when they are anchored to versioned terminology, composed from open standards, and
+built by pipelines that propose automatically and approve with humans. We have described a vendor-neutral reference
+architecture built on these principles. It has a twelve-step discovery pipeline with healthcare-specific
+fingerprinting under a privacy constraint, drift monitoring against terminology releases, and an anchored extraction
+pattern. We placed current tools, including NVIDIA Auto Ontology, at the stages where they help. A synthetic,
+licence-free benchmark showed three results:
+\begin{itemize}
+  \item gated fingerprinting recovers code systems, house catalogues and versions without disclosing sensitive
+    values;
+  \item release-aware monitoring catches silent upgrades;
+  \item anchoring plus schema checks controls hallucination, where fuzzy linking does not.
+\end{itemize}
+The natural next step is to validate the benchmark's discovery and drift results against real terminology releases
+inside a data-protection boundary.

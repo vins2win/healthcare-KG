@@ -1,0 +1,126 @@
+\section{Background and related work}\label{sec:related}
+
+\subsection{Five families of healthcare knowledge graphs}
+Figure~\ref{fig:families} distinguishes five families of healthcare KGs.
+\begin{enumerate}
+  \item \emph{Terminology and ontology graphs}: code systems with hierarchies and cross-maps.
+  \item \emph{Biomedical and research graphs}: genes, drugs, diseases, phenotypes and literature.
+  \item \emph{Clinical, patient-level graphs}: encounters and coded events over time.
+  \item \emph{Enterprise and operational graphs}: metadata, identity and lineage.
+  \item \emph{LLM-era graphs}: entity graphs extracted from text and retrieval subgraphs.
+\end{enumerate}
+Mature programmes combine families 1--3 and add family 5 on top. Many enterprise data platforms start from family 4.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{01-kg-families.drawio.png}
+  \caption{Five families of healthcare knowledge graphs.}
+  \label{fig:families}
+\end{figure}
+
+\subsection{Terminologies and public knowledge graphs}
+\emph{Terminology resources} form the backbone of every family.
+\begin{itemize}
+  \item SNOMED~CT is defined in the description logic EL++ and is licensed through member countries; there are
+    55 members\checked~\cite{snomedmembers}.
+  \item The UMLS Metathesaurus links more than 100 vocabularies~\cite{bodenreider2004umls}.
+  \item The OBO Foundry ontologies (HPO, Mondo, GO, ChEBI and others) are open and use persistent identifiers.
+  \item The OMOP standardised vocabularies store a concept graph in relational form, with \texttt{concept},
+    \texttt{concept\_relationship} and \texttt{concept\_ancestor} tables~\cite{omopcdm,athena}.
+  \item Many countries still bill with national modifications of ICD-10, while ICD-11 derives its linearisations
+    from an ontology-like foundation.
+\end{itemize}
+\emph{Public biomedical KGs} include the following (Table~\ref{tab:kgs}).
+\begin{itemize}
+  \item Hetionet: 47{,}031 nodes, 2{,}250{,}197 edges, 29 sources~\cite{himmelstein2017}.
+  \item SPOKE~\cite{morris2023spoke}.
+  \item PrimeKG: 17{,}080 diseases and 4{,}050{,}249 relationships; now superseded by
+    OptimusKG\checked~\cite{chandak2023primekg}.
+  \item RTX-KG2~\cite{wood2022rtxkg2}.
+  \item The Clinical Knowledge Graph~\cite{santos2022ckg}.
+  \item DRKG~\cite{drkg}.
+  \item The Monarch KG~\cite{putman2024monarch}.
+  \item Open Targets~\cite{buniello2025opentargets}.
+  \item The medical subset of Wikidata~\cite{turki2019wikidata}.
+\end{itemize}
+\emph{Programmes} have produced the shared infrastructure:
+\begin{itemize}
+  \item the NCATS Biomedical Data Translator, with Biolink and TRAPI federation~\cite{fecho2022translator};
+  \item Monarch;
+  \item KG-Hub, for reproducible KG engineering with KGX, Koza and LinkML~\cite{caufield2023kghub};
+  \item OHDSI and EHDEN, the federated OMOP network in Europe~\cite{ehden2025};
+  \item national programmes such as Germany's Medical Informatics Initiative~\cite{mii}.
+\end{itemize}
+
+\begin{table}[t]
+\centering\small
+\caption{Selected public biomedical KGs. Sizes are given with their year; \checkmark{} marks figures checked
+against the primary source in December 2026.}
+\label{tab:kgs}
+\begin{tabularx}{\linewidth}{@{}lLl@{}}
+\toprule
+KG & Scope and size & Model / licence \\
+\midrule
+Hetionet~\cite{himmelstein2017} & Drug repurposing; 47{,}031 nodes (11 types), 2.25\,M edges (24 types), 29 sources (2017)\checked & Neo4j/JSON; CC0 \\
+SPOKE~\cite{morris2023spoke} & Precision medicine; 27\,M nodes, 53\,M edges, 41 databases, 11 ontologies (2023)\checked & Neo4j; mixed \unver \\
+PrimeKG~\cite{chandak2023primekg} & Disease-centric; 17{,}080 diseases, 4.05\,M relationships, 20 resources (2023)\checked & CSV; superseded by OptimusKG\checked \\
+RTX-KG2~\cite{wood2022rtxkg2} & ETL of 70 knowledge sources with provenance (2022)\checked & Biolink; TSV/Neo4j/API \\
+CKG~\cite{santos2022ckg} & Clinical proteomics; ${\sim}$20\,M nodes, 220\,M relationships (2022)\checked & Neo4j; open code \\
+Monarch KG~\cite{putman2024monarch} & Gene--phenotype--disease across species; backs Exomiser & Biolink, KGX; open \\
+Open Targets~\cite{buniello2025opentargets} & Target--disease evidence for drug discovery (2025)\checked & Open platform \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Evidence by use case}
+Table~\ref{tab:evidence} summarises the evidence. The strongest evidence is in \emph{drug repurposing}: Project
+Rephetio~\cite{himmelstein2017}, TxGNN~\cite{huang2024txgnn} and network medicine for
+COVID-19~\cite{gysi2021}. The next strongest is in \emph{grounded question answering}. KG-RAG on SPOKE needed more
+than 50\% fewer tokens and improved Llama-2 by up to 71\% on a biomedical multiple-choice set~\cite{soman2024kgrag}.
+MedGraphRAG improved on the state of the art on nine medical QA and two fact-checking benchmarks~\cite{wu2024medgraphrag}.
+GraphRAG~\cite{edge2024graphrag} and MedRAG~\cite{xiong2024medrag} give generic and medical baselines. In
+\emph{rare-disease diagnosis}, HPO, Monarch and Exomiser rank variants by phenotype similarity, and GA4GH
+Phenopackets standardise the case input~\cite{jacobsen2022phenopackets}. Research on \emph{KGs learned from EHR
+data}~\cite{rotmensch2017} and \emph{pharmacovigilance}~\cite{zitnik2018decagon} remains at an early stage, and
+prospective evidence of clinical outcomes is still sparse. The common factor in all successful cases is that nodes
+are anchored to curated vocabularies.
+
+\begin{table}[t]
+\centering\small
+\caption{Evidence by use case.}
+\label{tab:evidence}
+\begin{tabularx}{\linewidth}{@{}lLl@{}}
+\toprule
+Use case & Evidence & Maturity \\
+\midrule
+Drug repurposing & Rephetio~\cite{himmelstein2017}; TxGNN: $+$49.2\% indications, $+$35.1\% contraindications vs.\ eight methods, zero-shot\checked~\cite{huang2024txgnn} & Strongest \\
+Rare disease & Monarch + HPO + Exomiser; Phenopackets~\cite{putman2024monarch,jacobsen2022phenopackets} & In clinical genomics \\
+Clinical QA / CDS & KG-RAG: $>$50\% fewer tokens, up to $+$71\%\checked~\cite{soman2024kgrag}; MedGraphRAG\checked~\cite{wu2024medgraphrag} & Benchmarks only \\
+Knowledge from EHR & Disease--symptom graph from 273{,}174 records; precision 0.85 at recall 0.6\checked~\cite{rotmensch2017} & Research \\
+Pharmacovigilance & Decagon polypharmacy side effects~\cite{zitnik2018decagon} & Research to early use \\
+Cohorts, trials & OHDSI ATLAS over OMOP vocabularies; LLM + KG trial matching \unver & Production / research \\
+Integration, lineage & CKG provenance~\cite{santos2022ckg}; DCAT/FAIR catalogues~\cite{dcat3} & Production \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Reviews and schema matching}
+General KG definitions and quality dimensions are given by \citet{hogan2021kg}. Biomedical construction methods are
+reviewed by \citet{nicholson2020constructing}, data sources for drug discovery by \citet{bonner2022review}, and
+clinical KG construction by \citet{abusalih2023healthcare}. A scoping review of applications~\cite{wellcome2025scoping}
+and a review of KG--LLM integration for clinical use~\cite{jbi2026review} cover recent work.
+
+For automated onboarding, the relevant literature is schema and ontology matching. It includes:
+\begin{itemize}
+  \item the classical matchers and the Valentine benchmark~\cite{koutras2021valentine};
+  \item column semantic-type detection with Sherlock~\cite{hulsebos2019sherlock}, Sato~\cite{zhang2020sato} and the
+    SemTab challenge~\cite{semtab2025};
+  \item ontology matching with LogMap~\cite{jimenezruiz2011logmap}, BERTMap~\cite{he2022bertmap} and
+    DeepOnto~\cite{he2023deeponto}, evaluated yearly by the OAEI~\cite{oaei};
+  \item LLM schema matchers such as Magneto~\cite{liu2025magneto} and ReMatch~\cite{sheetrit2024rematch}.
+\end{itemize}
+An experimental study of LLM schema matching on a health-domain benchmark found that both too little and too much
+context hurt quality~\cite{parciak2024llm}. OHDSI WhiteRabbit and Usagi~\cite{whiterabbit,usagi} carry out
+profiling and code mapping with a human in the loop. None of these works uses whether a column's
+\emph{values resolve as codes of a specific terminology version}. This is the most reliable signal in healthcare,
+and the one our discovery step builds on.

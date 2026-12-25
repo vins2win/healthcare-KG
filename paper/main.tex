@@ -1,0 +1,85 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xspace}
+\usepackage{float}
+\usepackage[numbers,sort&compress]{natbib}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{2em}
+\graphicspath{{../diagrams/}}
+\input{generated/numbers.tex}
+\newcommand{\checked}{$^{\checkmark}$}
+\newcommand{\unver}{\textit{(unverified)}\xspace}
+\newcommand{\fpg}{\textsc{FP-Gated}\xspace}
+\newcommand{\fpa}{\textsc{FP-All}\xspace}
+\newcommand{\Bench}{\textsc{HCKG-Bench}\xspace}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\title{Terminology as the Spine: A Vendor-Neutral Reference Architecture\\for Healthcare Knowledge Graphs with
+  Privacy-Bounded Automated Schema Discovery}
+\author{Vineesh Vijayan\\[2pt]
+  \small \href{mailto:vineeshrk@gmail.com}{vineeshrk@gmail.com} \quad
+  ORCID: \href{https://orcid.org/0009-0000-5526-0553}{0009-0000-5526-0553}}
+\author{Remya Karthika Rajappan\\[2pt]
+ \small \href{mailto:vineeshrk@gmail.com}{vineeshrk@gmail.com} \quad}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Healthcare knowledge graphs (KGs) are an established pattern. Large public graphs are maintained, the strongest
+evidence of benefit is in drug repurposing and grounded question answering, and open standards exist for
+almost every layer. Programmes that start a KG still face the same questions: how to structure it, which standards
+to compose, how far source onboarding can be automated, and where large language model (LLM) tooling helps or
+harms. We synthesise the published evidence, standards and tooling, checking claims against primary sources,
+into a vendor-neutral reference architecture. The architecture has five layers. Every biomedical and clinical node
+is anchored to a versioned terminology layer (the \emph{terminology spine}). One LinkML schema generates all
+artefacts. Mappings are first-class SSSOM records, and every assertion carries PROV-O provenance and bitemporal time.
+For onboarding, we specify a twelve-step schema-discovery pipeline. It adds three healthcare-specific steps that
+generic tools such as NVIDIA Auto Ontology lack: code-system and version fingerprinting, value mapping to standard
+terminologies, and declarative mapping specifications. Discovery runs under an explicit privacy constraint: only
+code-shaped distinct values leave the profiler. We test three falsifiable design claims in \Bench, a seeded and
+fully synthetic benchmark that uses public code formats and check-digit algorithms and needs no licensed
+terminology. Over \HKseeds{} seeds, privacy-gated fingerprinting reached a macro-$F_1$ of \HKFFpGated{} for column
+system detection. It identified \HKShapedFpGated\% of format-valid in-house catalogues as local, where the
+pattern-only baseline identified none, and recovered the exact code-system version for \HKVerFpGated\% of code
+columns, against \HKVerPattern\% for the baseline. It sent no values from sensitive columns, whereas ungated
+fingerprinting sent \HKLeakFpAll{} per source. Fingerprint-based drift monitoring detected \HKDetFpUpg\% of silent
+terminology-version upgrades, against \HKDetResUpg\% for resolution-rate alarms alone. In a simulated extraction
+channel, anchoring extracted entities to the terminology plus schema checks raised triple precision from
+\HKPrecPzero{}\% to \HKPrecPthree{}\%. Fuzzy linking anchored \HKFuzzyHalluc\% of hallucinated entities to real concepts.
+Reviewer workload fell by \HKRevSave\% when triples with independent support were promoted automatically. The
+architecture, the benchmark code and all generated tables are released together.
+\end{abstract}
+
+\noindent\textbf{Keywords:} knowledge graphs; clinical terminology; schema matching; ontology; FHIR; OMOP; Biolink;
+LinkML; SSSOM; privacy; large language models; European Health Data Space
+
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/method}
+\input{sections/architecture}
+\input{sections/construction}
+\input{sections/tooling}
+\input{sections/evaluation}
+\input{sections/serving}
+\input{sections/discussion}
+\input{sections/declarations}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\input{sections/appendix}
+
+\end{document}

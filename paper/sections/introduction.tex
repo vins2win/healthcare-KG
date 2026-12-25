@@ -1,0 +1,52 @@
+\section{Introduction}\label{sec:intro}
+
+Healthcare data are code-heavy, multi-standard and multi-scale. One hospital stay is described by diagnosis,
+procedure, laboratory and medication codes, often from national modifications of international systems, plus free
+text. Research questions range from molecules to patients and populations. A knowledge graph (KG) fits these data
+well. Meaning lives in typed relationships (\emph{is-a}, \emph{treats}, \emph{maps to}), and terminologies such as
+SNOMED~CT are already graphs. A KG gives each concept one identity across sources, a path through it is an auditable
+argument, and since 2023 KGs have been the leading way to ground LLMs in verified medical
+knowledge~\cite{soman2024kgrag,wu2024medgraphrag}.
+
+The pattern is no longer experimental. SPOKE integrates 41 databases into 27\,M nodes and 53\,M
+edges~\cite{morris2023spoke}. RTX-KG2 integrates 70 knowledge sources under the Biolink
+Model~\cite{wood2022rtxkg2,unni2022biolink}. The Clinical Knowledge Graph holds about 20\,M nodes and 220\,M
+relationships~\cite{santos2022ckg}. TxGNN, trained on a medical KG, improved indication prediction by 49.2\% and
+contraindication prediction by 35.1\% across 17{,}080 diseases~\cite{huang2024txgnn}. Yet each new programme
+still faces the same four questions:
+\begin{enumerate}
+  \item How should the graph be structured so that clinical data, biomedical knowledge and terminology stay
+    consistent as each of them changes?
+  \item Which of the many open standards should be composed, and how do they fit together?
+  \item How much of the onboarding of a new source (understanding its schema and code columns and mapping them)
+    can be automated without exposing patient data?
+  \item Where do LLM and GPU tools, including NVIDIA Auto Ontology, accelerate the work, and where do they
+    undermine it?
+\end{enumerate}
+Existing reviews answer parts of these questions~\cite{hogan2021kg,nicholson2020constructing,abusalih2023healthcare},
+and large programmes have answered them for their own scope~\cite{fecho2022translator,putman2024monarch}. However,
+there is no vendor-neutral, standards-composed blueprint that also tests its own design claims.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item \textbf{Evidence and standards synthesis} (Sections~\ref{sec:related}--\ref{sec:method}). We summarise public
+    KGs, programmes and evidence by use case. We map open standards to KG layers and record, for each claim,
+    whether it was checked against a primary source.
+  \item \textbf{A reference architecture} (Section~\ref{sec:arch}) with five layers and the \emph{terminology spine}
+    rule: every biomedical and clinical node anchors to a versioned concept. It also includes a core meta-model
+    aligned to Biolink, FHIR and OMOP at once, schema as code in LinkML, SSSOM mappings, PROV-O provenance and
+    bitemporal time.
+  \item \textbf{A construction and discovery pipeline} (Section~\ref{sec:construction}). Twelve steps turn a new
+    source into an approved, monitored mapping. The pipeline has three healthcare-specific steps (code-system
+    fingerprinting, terminology value mapping and declarative mapping specifications), an explicit privacy
+    constraint, continuous drift monitoring and an anchored LLM-extraction pattern.
+  \item \textbf{A tooling assessment} (Section~\ref{sec:tooling}) of NVIDIA tools, in particular Auto Ontology,
+    against comparable LLM-based and open semantic tools, organised by pipeline stage.
+  \item \Bench, a reproducible synthetic evaluation (Section~\ref{sec:eval}). It tests three design claims:
+    (E1)~privacy-gated code-system fingerprinting detects the system and version of a column better than name or
+    pattern rules and discloses no sensitive values; (E2)~fingerprint-based monitoring detects silent terminology
+    drift that schema hashes and resolution-rate alarms miss; and (E3)~anchoring LLM extraction to the
+    terminology and the schema controls hallucination better than fuzzy linking.
+\end{enumerate}
+Serving, European regulation, deployment and governance are covered in Section~\ref{sec:serving}, and limitations in
+Section~\ref{sec:discussion}.

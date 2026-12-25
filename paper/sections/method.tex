@@ -1,0 +1,37 @@
+\section{Method}\label{sec:method}
+
+The work has two parts: an evidence and standards synthesis that produces the architecture, and a synthetic
+benchmark that tests three of its design claims.
+
+\paragraph{Evidence synthesis.} This is a structured narrative synthesis, not a systematic review. We collected
+sources in four groups:
+\begin{enumerate}
+  \item public KGs and the evidence for their use;
+  \item published reviews;
+  \item open standards and schema tooling;
+  \item schema-discovery, matching and LLM-based KG tools, including NVIDIA's.
+\end{enumerate}
+We also collected the European regulation that shapes deployment. For every quantitative or status claim (sizes,
+versions, licences, release and deprecation dates, reported gains), we looked for the primary source: the paper
+abstract, the official specification page, or the repository README and release feed. Claims confirmed there in
+December~2026 are marked \checkmark{} in the tables. Claims that rest on secondary knowledge are marked
+\unver{} and must be re-checked before external use. Tool statements describe the state at the time of writing.
+Public KGs and tools change quickly; Section~\ref{sec:tooling} gives examples of deprecations and superseded
+resources.
+
+\paragraph{Architecture derivation.} We derived the design rules from recurring properties of the successful
+programmes: shared concept identity, explicit provenance, explainable paths and curated vocabularies. We also used
+the failure modes reported for unconstrained LLM graphs. Where several standards compete for a layer, we chose
+composition over invention: one internal model with declared mappings to the external models, not a new model.
+
+\paragraph{Evaluation design.} Real hospital schemas and licensed terminology releases cannot be published.
+Therefore \Bench{} generates everything from seeds:
+\begin{itemize}
+  \item seven versioned code systems that obey public code formats and check-digit algorithms;
+  \item source databases with realistic code, identifier, date, measurement, free-text and local-catalogue columns;
+  \item monthly loads with controlled drift events;
+  \item a knowledge base with a simulated extraction channel.
+\end{itemize}
+Each experiment compares the proposed design with the baselines that a team would otherwise use. Results are
+reported as the mean and 95\% $t$-interval over \HKseeds{} seeds. All numbers in this paper are generated
+macros written by the benchmark (Section~\ref{sec:repro}).

@@ -1,0 +1,100 @@
+\section{Tooling landscape}\label{sec:tooling}
+
+Every KG programme asks whether a tool can build its healthcare ontology automatically. We answer this question
+from primary sources: repository READMEs, release feeds and papers, checked in December 2026
+(Figure~\ref{fig:tools}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{11-tool-landscape.drawio.png}
+  \caption{Tool landscape mapped to pipeline stages.}
+  \label{fig:tools}
+\end{figure}
+
+\paragraph{NVIDIA tooling.} NVIDIA tools accelerate five stages:
+\begin{itemize}
+  \item \emph{document extraction}: the NeMo Retriever Library\checked~\cite{nemoretriever};
+  \item \emph{triple extraction}: txt2kg, a DGX Spark \emph{playbook} that stores LLM-extracted triples in
+    ArangoDB, with embeddings and GraphRAG listed as planned\checked~\cite{txt2kg};
+  \item \emph{relational schema discovery}: Auto Ontology~\cite{autoontology};
+  \item \emph{inference serving}: NIM~\cite{nim};
+  \item \emph{graph analytics}: cuGraph\checked~\cite{cugraph}.
+\end{itemize}
+NeMo Curator cleans corpora~\cite{nemocurator}. BioNeMo~\cite{bionemo} and MONAI~\cite{monai} enrich molecular and
+imaging features but do not build graphs. The RAG Blueprint was deprecated in October 2026 with the notice
+``new production use is not recommended''\checked~\cite{nvidiarag}. NVIDIA provides \emph{no} curated terminology,
+\emph{no} alignment to SNOMED~CT, LOINC, Biolink or OMOP, and \emph{no} RDF/OWL output. txt2kg produces
+unconstrained triples whose predicates the LLM invents, which is the failure mode that Section~\ref{sec:e3}
+quantifies.
+
+\paragraph{NVIDIA Auto Ontology.} Auto Ontology~\cite{autoontology} is an Apache-2.0 Python framework that ``drafts
+an ontology from existing context (schemas, metadata, query history), reconciles definitions across systems, and
+serves it to any agent harness through MCP, CLI, and API''\checked. Its elements are:
+\begin{itemize}
+  \item \emph{Concept}: term, description and synonyms;
+  \item \emph{Mapping}: term to tables and columns;
+  \item \emph{Relationship}: declared and inferred joins;
+  \item \emph{Metric}: reviewed SQL attributes;
+  \item \emph{Lineage};
+  \item \emph{Certification}.
+\end{itemize}
+The build pipeline has four stages:
+\begin{enumerate}
+  \item catalog ingest;
+  \item a per-table pass that samples values and asks an LLM for foreign-key candidates, descriptions and terms;
+  \item a cross-table pass in which semantic foreign keys are confirmed against the data;
+  \item an expert certification loop.
+\end{enumerate}
+Drafts are stored in Postgres with pgvector and exported as Apache Ossie YAML~\cite{ossie}. Any OpenAI-compatible
+endpoint can be configured, so the tool can run fully self-hosted. A separate repository measures its accuracy
+gains~\cite{autoontologyeval}.
+
+Auto Ontology therefore automates steps 1, 2, 4, 5, 6 and 9 of Table~\ref{tab:discovery}. It does not fingerprint
+clinical code columns (step~3) or map local codes to standard concepts (step~7), and it does not emit SSSOM, LinkML
+or RML (step~10). Its output is a \emph{business} semantic layer, not RDF/OWL, Biolink, FHIR or OMOP. Its per-table
+pass samples values and sends column context to an LLM. On patient data, this requires a self-hosted model, PII
+detection, and preferably a run against a schema-only or synthetic copy. Whether sampling can be restricted to code
+columns is \unver. Section~\ref{sec:e1} quantifies what ungated sampling discloses. We recommend Auto Ontology as
+the \emph{relational discovery and text-to-SQL front-end}, with its certified draft imported into L4 as a reviewed,
+versioned artefact. The healthcare-specific steps sit around it.
+
+\paragraph{Comparable and open tools.} Table~\ref{tab:tools} compares LLM-based KG builders with the open semantic
+tooling.
+\begin{itemize}
+  \item \textbf{LLM-based KG builders:} Microsoft GraphRAG~\cite{edge2024graphrag}, the Neo4j LLM Graph
+    Builder~\cite{neo4jbuilder}, LlamaIndex~\cite{llamaindex}, LangChain experimental~\cite{langchainexp} and
+    KGGen~\cite{mo2025kggen}. All are generic.
+  \item \textbf{OntoGPT/SPIRES}~\cite{caufield2024spires} fits biomedicine best, because the template is the
+    schema and its output is grounded to ontology identifiers.
+  \item \textbf{Open semantic tooling:} LinkML, Biolink, KGX, Koza~\cite{koza}, OAK~\cite{oak},
+    ROBOT~\cite{jackson2019robot} and ODK~\cite{matentzoglu2022odk}, SSSOM, Bioregistry, OLS4~\cite{ols4},
+    Snowstorm~\cite{snowstorm}, HAPI FHIR~\cite{hapifhir}, Ontop~\cite{ontop} and Morph-KGC~\cite{morphkgc}.
+\end{itemize}
+Tools churn quickly:
+\begin{itemize}
+  \item the NVIDIA RAG Blueprint is deprecated;
+  \item Usagi's last release was in 2021\checked;
+  \item MedCAT's activity has slowed;
+  \item PrimeKG has been superseded by OptimusKG.
+\end{itemize}
+The selection principle follows from this churn: \emph{choose tools per stage, behind stable standard interfaces
+(LinkML, SSSOM, KGX, FHIR), so that any tool can be replaced without changing the graph.}
+
+\begin{table}[t]
+\centering\small
+\caption{Tool selection guidance by need.}
+\label{tab:tools}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+Need & Choose & Avoid \\
+\midrule
+Schema and artefacts & LinkML + Biolink/FHIR/OMOP mappings & Hand-maintained OWL + DDL + JSON Schema \\
+Code mappings & SSSOM + terminology server + Usagi-style review & Bare equivalence tables \\
+Source understanding & Profiling + gated code-system fingerprinting + matcher ensemble; Auto Ontology for relational joins & LLM-only column guessing; ungated value sampling \\
+Text extraction & Schema-driven extraction (OntoGPT/SPIRES); NeMo Retriever for volume & Unconstrained text-to-triples as source of truth \\
+Validation & SHACL/ShEx + KGX validation + reasoners & Releases without shape checks \\
+Inference & Self-hosted NIM, vLLM or TGI inside the boundary & Hosted APIs for patient data \\
+Question answering & KG-RAG with citations over curated layers & Free text-to-SQL/Cypher over patient data \\
+\bottomrule
+\end{tabularx}
+\end{table}

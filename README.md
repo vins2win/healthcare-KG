@@ -2,6 +2,10 @@
 
 A standalone reference on healthcare knowledge graphs. It does not describe Forge and can be shared outside the project.
 
+## License
+
+This work is licensed under the [Creative Commons Attribution 4.0 International License](LICENSE).
+
 | File | Content |
 |---|---|
 | [Healthcare-Knowledge-Graph-Reference.docx](./Healthcare-Knowledge-Graph-Reference.docx) | Word version (table of contents, numbered chapters, 16 diagrams) |

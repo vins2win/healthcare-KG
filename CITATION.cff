@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Healthcare Knowledge Graph Reference"
+abstract: "A vendor-neutral reference on healthcare knowledge graphs, including a research paper and reproducible HCKG-Bench evaluation."
+type: software
+authors:
+  - family-names: "Vijayan"
+    given-names: "Vineesh"
+    email: "vineeshrk@gmail.com"
+    orcid: "https://orcid.org/0009-0000-5526-0553"
+  - family-names: "Rajappan"
+    given-names: "Remya Karthika"
+    email: "remyamvk@gmail.com"
+repository-code: "https://github.com/vins2win/healthcare-KG"
+url: "https://github.com/vins2win/healthcare-KG"
+license: "CC-BY-4.0"
+date-released: "2026-12-25"
+preferred-citation:
+  type: article
+  title: "Terminology as the Spine: A Vendor-Neutral Reference Architecture for Healthcare Knowledge Graphs with Privacy-Bounded Automated Schema Discovery"
+  authors:
+    - family-names: "Vijayan"
+      given-names: "Vineesh"
+      email: "vineeshrk@gmail.com"
+      orcid: "https://orcid.org/0009-0000-5526-0553"
+    - family-names: "Rajappan"
+      given-names: "Remya Karthika"
+      email: "remyamvk@gmail.com"
